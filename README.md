@@ -51,17 +51,15 @@ working for existing code.
 
 12 tests, `uv run pytest`, `uv run ruff check .`, `uv run mypy src`.
 
-## Publishing
+## PyPI
 
-Tag-driven, credential-free (PyPI trusted publishing):
+Bu dağıtım adı PyPI'da **başkasına ait**: `agent-registry-sdk 0.1.0`, Double A Labs LLC ("Registri
+Python SDK"). Bu adla yayın yapılamaz; `publish.yml` artık aynı sürüm PyPI'da varsa erken ve açık bir
+mesajla durur.
 
-```bash
-git tag v0.1.0 && git push origin v0.1.0
-```
+Boş ve tutarlı bir set hazır: **`sicil-sdk` · `sicil-runner` · `sicil-evalkit`** (sicil = kayıt defteri).
+İsim kararı verilirse sıra: `pyproject.toml`'da `name`, tüketicilerdeki bağımlılık satırı, sonra bu
+proje için PyPI'da *pending publisher* (workflow `publish.yml`, environment `pypi`) ve `git tag v0.1.0`.
 
-One-time setup on PyPI → *Publishing* → *pending publisher*: owner `ilkerhalil`, repository
-`agent-registry-sdk`, workflow `publish.yml`, environment `pypi`. The workflow builds with `uv build --no-sources`
-so the development path source never leaks into the metadata, and prints the resulting
-`Requires-Dist` lines before uploading.
+Yükleme OIDC ile yapılır; repoda token yok.
 
-Publish this package **first**: the other two depend on `agent-registry-sdk>=0.1.0,<0.2`.
