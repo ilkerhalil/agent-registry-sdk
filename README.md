@@ -50,3 +50,18 @@ working for existing code.
 ## Status
 
 12 tests, `uv run pytest`, `uv run ruff check .`, `uv run mypy src`.
+
+## Publishing
+
+Tag-driven, credential-free (PyPI trusted publishing):
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+One-time setup on PyPI → *Publishing* → *pending publisher*: owner `ilkerhalil`, repository
+`agent-registry-sdk`, workflow `publish.yml`, environment `pypi`. The workflow builds with `uv build --no-sources`
+so the development path source never leaks into the metadata, and prints the resulting
+`Requires-Dist` lines before uploading.
+
+Publish this package **first**: the other two depend on `agent-registry-sdk>=0.1.0,<0.2`.
