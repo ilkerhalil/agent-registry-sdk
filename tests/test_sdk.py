@@ -9,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from agent_registry_sdk import (
+from docket import (
     AgentManifest,
     AgentRuntime,
     GrantError,
@@ -25,7 +25,7 @@ from agent_registry_sdk import (
     verify_attestation,
     verify_grant,
 )
-from agent_registry_sdk.payload import build_signed_payload as payload_from_module
+from docket.payload import build_signed_payload as payload_from_module
 
 KEY = "sdk-test-key-with-enough-entropy"
 TENANT = "denizbank"

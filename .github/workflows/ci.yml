@@ -18,4 +18,4 @@ jobs:
           uv run ruff check .
           uv run ruff format --check .
       - run: uv run mypy src
-      - run: uv run pytest --cov=src/agent_registry_sdk --cov-report=term-missing
+      - run: uv run pytest --cov=src/docket --cov-report=term-missing

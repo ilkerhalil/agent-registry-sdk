@@ -1,4 +1,4 @@
-# agent-registry-sdk
+# docket-sdk
 
 **The client side of an agent registry — without the server.**
 
@@ -8,7 +8,7 @@ check, evidence it can validate, and an offline path when the registry is down. 
 supply chains grow.
 
 ```python
-from agent_registry_sdk import AgentRuntime, HmacSigner
+from docket import AgentRuntime, HmacSigner
 
 runtime = AgentRuntime(
     base_url="https://registry.internal",
@@ -37,7 +37,7 @@ Nothing else. No FastAPI, no psycopg, no registry CLI, no database.
 ## Install
 
 ```bash
-uv add agent-registry-sdk          # pydantic + cryptography
+uv add docket-sdk          # pydantic + cryptography
 ```
 
 ## Versioning
@@ -53,7 +53,7 @@ working for existing code.
 
 ## PyPI
 
-Bu dağıtım adı PyPI'da **başkasına ait**: `agent-registry-sdk 0.1.0`, Double A Labs LLC ("Registri
+Bu dağıtım adı PyPI'da **başkasına ait**: `docket-sdk 0.1.0`, Double A Labs LLC ("Registri
 Python SDK"). Bu adla yayın yapılamaz; `publish.yml` artık aynı sürüm PyPI'da varsa erken ve açık bir
 mesajla durur.
 
