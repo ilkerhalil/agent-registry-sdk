@@ -53,13 +53,9 @@ working for existing code.
 
 ## PyPI
 
-Bu dağıtım adı PyPI'da **başkasına ait**: `docket-sdk 0.1.0`, Double A Labs LLC ("Registri
-Python SDK"). Bu adla yayın yapılamaz; `publish.yml` artık aynı sürüm PyPI'da varsa erken ve açık bir
-mesajla durur.
+The distribution is **`docket-sdk`** (import `docket`), free on PyPI as of this commit. Publishing is
+OIDC-only — `publish.yml` runs on a `v*` tag with `environment: pypi`, no token in the repo — and its
+preflight fails early and readably if the version already exists.
 
-Boş ve tutarlı bir set hazır: **`sicil-sdk` · `sicil-runner` · `sicil-evalkit`** (sicil = kayıt defteri).
-İsim kararı verilirse sıra: `pyproject.toml`'da `name`, tüketicilerdeki bağımlılık satırı, sonra bu
-proje için PyPI'da *pending publisher* (workflow `publish.yml`, environment `pypi`) ve `git tag v0.1.0`.
-
-Yükleme OIDC ile yapılır; repoda token yok.
-
+The suite it belongs to: `docket-sdk` (this package), `docket-runner` (run under a grant),
+`docket-evalkit` (evidence), `docket-server` (the registry itself).
