@@ -37,23 +37,30 @@ Nothing else. No FastAPI, no psycopg, no registry CLI, no database.
 ## Install
 
 ```bash
-uv add docket-sdk          # pydantic + cryptography
+# not on PyPI yet: build the wheel from this repo
+uv build --no-sources && uv pip install dist/*.whl
 ```
+
+Once the trusted publisher exists, this becomes `pip install docket-sdk`. It depends on
+`pydantic + cryptography`.
+
 
 ## Versioning
 
 The SDK follows the registry's *contract*, not its releases: a field added to a response is a minor
-bump, a changed signature or hash input is a major one. `agent-registry` (the server) depends on this
+bump, a changed signature or hash input is a major one. `docket-server` depends on this
 package and re-exports these names, so `from agent_registry.runtime import AgentRuntime` keeps
 working for existing code.
 
 ## Status
 
-12 tests, `uv run pytest`, `uv run ruff check .`, `uv run mypy src`.
+10 unit tests (`uv run pytest`); `uv run ruff check .` and `uv run mypy src` are clean. The runtime
+paths are also exercised end-to-end by `docket-runner`'s 44 tests and the server's 365.
 
 ## PyPI
 
-The distribution is **`docket-sdk`** (import `docket`), free on PyPI as of this commit. Publishing is
+The distribution is **`docket-sdk`** (import `docket`). The name is unclaimed on PyPI; nothing
+is uploaded yet, so installation today is from the repo (above). Publishing is
 OIDC-only — `publish.yml` runs on a `v*` tag with `environment: pypi`, no token in the repo — and its
 preflight fails early and readably if the version already exists.
 
