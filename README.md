@@ -41,9 +41,8 @@ Nothing else. No FastAPI, no psycopg, no registry CLI, no database.
 uv build --no-sources && uv pip install dist/*.whl
 ```
 
-Once the trusted publisher exists, this becomes `pip install docket-sdk`. It depends on
-`pydantic + cryptography`.
-
+Once the trusted publisher exists, this becomes `pip install docket-sdk`. It depends on pydantic
+and cryptography, nothing else.
 
 ## Versioning
 
