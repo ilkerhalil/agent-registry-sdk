@@ -238,6 +238,7 @@ class AgentRuntime:
         Önbellek bayatlarsa (uzun koşu, registry uzun süre yok) fail-closed: AgentFrozen.
         """
         key = f"{self.tenant}/{agent}"
+        tenant_key = f"{self.tenant}/*"
         age = None if self._revocations_at is None else time.monotonic() - self._revocations_at
         if age is None or age >= self.revocation_ttl_seconds:
             try:
@@ -245,12 +246,13 @@ class AgentRuntime:
             except Exception as exc:  # noqa: BLE001 — ağ hatası kararı aşağıda verilir
                 if age is not None and age >= self.revocation_max_stale_seconds:
                     raise AgentFrozen(f"revocation state unknown for {key}: {exc}") from exc
-        return key in self._frozen
+        return key in self._frozen or tenant_key in self._frozen
 
     def assert_not_frozen(self, agent: str) -> None:
         if self.is_frozen(agent):
+            scope = "tenant" if f"{self.tenant}/*" in self._frozen else "agent"
             raise AgentFrozen(
-                f"{self.tenant}/{agent} is frozen: the registry refuses to resolve it"
+                f"{self.tenant}/{agent} is frozen ({scope} scope): the registry will not resolve it"
             )
 
     def clear_cache(self, name: str, env: str = "prod") -> None:

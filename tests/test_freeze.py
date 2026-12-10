@@ -103,3 +103,26 @@ def test_a_first_call_failure_does_not_stop_a_just_resolved_run() -> None:
     registry.fail = True
     runtime = _runtime(registry)
     assert runtime.is_frozen("bot") is False
+
+
+def test_a_tenant_wide_freeze_covers_every_agent() -> None:
+    """`name = "*"` kiracı geneli dondurmadır: tek olay bütün ajanları kapsar."""
+    registry = _Registry()
+    registry.changes = [
+        {"id": 1, "tenant": "acme", "name": "*", "frozen": True},
+    ]
+    runtime = _runtime(registry)
+
+    assert runtime.is_frozen("bot") is True
+    assert runtime.is_frozen("another-bot") is True
+    with pytest.raises(AgentFrozen) as excinfo:
+        runtime.assert_not_frozen("bot")
+    assert "tenant scope" in str(excinfo.value)
+
+
+def test_a_tenant_freeze_does_not_reach_another_tenant() -> None:
+    registry = _Registry()
+    registry.changes = [{"id": 1, "tenant": "globex", "name": "*", "frozen": True}]
+    runtime = _runtime(registry)
+
+    assert runtime.is_frozen("bot") is False
