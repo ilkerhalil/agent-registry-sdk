@@ -12,6 +12,7 @@ TTL dolmuşsa çalışma durur — imzasız veya süresi geçmiş manifest asla
 from __future__ import annotations
 
 import json
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -31,6 +32,12 @@ DEFAULT_TIMEOUT = 5.0
 
 class ResolutionError(Exception):
     """Manifest çözülemedi veya doğrulanamadı."""
+
+
+class AgentFrozen(RuntimeError):
+    """Ajan donduruldu: koşu sürdürülemez (fail-closed)."""
+
+    code = "agent_frozen"
 
 
 @dataclass(frozen=True)
@@ -121,6 +128,8 @@ class AgentRuntime:
         signing_keys: dict[str, str] | None = None,
         key_id: str | None = None,
         post: Callable[[str, str, dict, float], dict] | None = None,
+        revocation_ttl_seconds: float = 2.0,
+        revocation_max_stale_seconds: float = 30.0,
     ) -> None:
         if verifier is None and not signing_key and not signing_keys:
             raise ResolutionError("verification key cannot be empty")
@@ -146,6 +155,12 @@ class AgentRuntime:
         self.cache_dir = Path(cache_dir) if cache_dir else Path.home() / ".cache" / "agent-registry"
         self._fetch = fetch or _default_fetch
         self._post = post or _default_post
+        # Dondurma durumu: koşu sırasında her adımda sorulmaz, TTL'li önbellekten okunur.
+        self.revocation_ttl_seconds = revocation_ttl_seconds
+        self.revocation_max_stale_seconds = revocation_max_stale_seconds
+        self._revocation_cursor = 0
+        self._frozen: set[str] = set()
+        self._revocations_at: float | None = None
 
     # -- genel ---------------------------------------------------------------
 
@@ -195,6 +210,48 @@ class AgentRuntime:
             "cost_usd": cost_usd,
         }
         return self._post(self._attest_url(agent.agent), self._api_key, body, self.timeout)
+
+    # -- dondurma (freeze) ---------------------------------------------------
+
+    def refresh_revocations(self) -> int:
+        """İmleçten sonraki dondurma olaylarını çeker; dondurulmuş ajan kümesini günceller."""
+        payload = self._fetch(
+            f"{self.base_url}/v1/revocations?since={self._revocation_cursor}",
+            self._api_key,
+            self.timeout,
+        )
+        for change in payload.get("changes") or []:
+            key = f"{change['tenant']}/{change['name']}"
+            if change["frozen"]:
+                self._frozen.add(key)
+            else:
+                self._frozen.discard(key)
+        self._revocation_cursor = int(payload.get("cursor", self._revocation_cursor))
+        self._revocations_at = time.monotonic()
+        return self._revocation_cursor
+
+    def is_frozen(self, agent: str) -> bool:
+        """TTL içinde önbellekten yanıtlar.
+
+        Registry hiç görülmediyse ve çağrı başarısızsa ajan çalışmaya devam eder: bu kontrol
+        `resolve`'dan **sonra** gelir, yani dondurulmamış olduğu az önce kanıtlanmıştır.
+        Önbellek bayatlarsa (uzun koşu, registry uzun süre yok) fail-closed: AgentFrozen.
+        """
+        key = f"{self.tenant}/{agent}"
+        age = None if self._revocations_at is None else time.monotonic() - self._revocations_at
+        if age is None or age >= self.revocation_ttl_seconds:
+            try:
+                self.refresh_revocations()
+            except Exception as exc:  # noqa: BLE001 — ağ hatası kararı aşağıda verilir
+                if age is not None and age >= self.revocation_max_stale_seconds:
+                    raise AgentFrozen(f"revocation state unknown for {key}: {exc}") from exc
+        return key in self._frozen
+
+    def assert_not_frozen(self, agent: str) -> None:
+        if self.is_frozen(agent):
+            raise AgentFrozen(
+                f"{self.tenant}/{agent} is frozen: the registry refuses to resolve it"
+            )
 
     def clear_cache(self, name: str, env: str = "prod") -> None:
         self._cache_path(name, env).unlink(missing_ok=True)

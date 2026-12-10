@@ -24,7 +24,7 @@ from .eval_result import EvalEvidenceError, EvalResult, SuiteOutcome, parse_eval
 from .grants import GrantError, issue_grant, require_scopes, verify_grant
 from .manifest import AgentManifest
 from .payload import build_signed_payload
-from .runtime import AgentRuntime, ResolutionError, ResolvedAgent
+from .runtime import AgentFrozen, AgentRuntime, ResolutionError, ResolvedAgent
 from .signers import HmacSigner, Signer, SignerError, get_signer
 from .signing import sign, verify
 
@@ -37,6 +37,7 @@ __all__ = [
     "EvalResult",
     "GrantError",
     "HmacSigner",
+    "AgentFrozen",
     "ResolutionError",
     "ResolvedAgent",
     "Signer",
