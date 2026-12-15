@@ -40,7 +40,7 @@ Nothing else. No FastAPI, no psycopg, no registry CLI, no database.
 pip install docket-sdk
 ```
 
-`0.1.0` is on PyPI, published by tag from this repository. It depends on pydantic and
+`0.1.1` is on PyPI, published by tag from this repository. It depends on pydantic and
 cryptography, nothing else.
 
 ## Versioning

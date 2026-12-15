@@ -28,7 +28,7 @@ from .runtime import AgentFrozen, AgentRuntime, ResolutionError, ResolvedAgent
 from .signers import HmacSigner, Signer, SignerError, get_signer
 from .signing import sign, verify
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "AgentManifest",
