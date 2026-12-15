@@ -53,7 +53,7 @@ working for existing code.
 ## Status
 
 10 unit tests (`uv run pytest`); `uv run ruff check .` and `uv run mypy src` are clean. The runtime
-paths are also exercised end-to-end by `docket-runner`'s 47 tests and the server's 421.
+paths are also exercised end-to-end by `docket-runner`'s 47 tests and the server's 422.
 
 ## PyPI
 
