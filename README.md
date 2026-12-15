@@ -37,12 +37,11 @@ Nothing else. No FastAPI, no psycopg, no registry CLI, no database.
 ## Install
 
 ```bash
-# not on PyPI yet: build the wheel from this repo
-uv build --no-sources && uv pip install dist/*.whl
+pip install docket-sdk
 ```
 
-Once the trusted publisher exists, this becomes `pip install docket-sdk`. It depends on pydantic
-and cryptography, nothing else.
+`0.1.0` is on PyPI, published by tag from this repository. It depends on pydantic and
+cryptography, nothing else.
 
 ## Versioning
 
@@ -54,13 +53,12 @@ working for existing code.
 ## Status
 
 10 unit tests (`uv run pytest`); `uv run ruff check .` and `uv run mypy src` are clean. The runtime
-paths are also exercised end-to-end by `docket-runner`'s 44 tests and the server's 365.
+paths are also exercised end-to-end by `docket-runner`'s 47 tests and the server's 421.
 
 ## PyPI
 
-The distribution is **`docket-sdk`** (import `docket`). The name is unclaimed on PyPI; nothing
-is uploaded yet, so installation today is from the repo (above). Publishing is
-OIDC-only — `publish.yml` runs on a `v*` tag with `environment: pypi`, no token in the repo — and its
+The distribution is **`docket-sdk`** (import `docket`). `0.1.0` is on the index, published by tag
+from this repository. Publishing is OIDC-only — `publish.yml` runs on a `v*` tag with `environment: pypi`, no token in the repo — and its
 preflight fails early and readably if the version already exists.
 
 The suite it belongs to: `docket-sdk` (this package), `docket-runner` (run under a grant),
