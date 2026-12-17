@@ -2,6 +2,11 @@
 
 Both releases are published from this repository by tag (`v*`) through PyPI's trusted publisher.
 
+## 0.1.3
+
+Docs only. The README claimed the server runs 501 tests; it runs 534. PyPI renders this README as the
+project description, so the fix needed a release to be visible.
+
 ## 0.1.2
 
 - `AgentManifest.skills` — a manifest can now declare the packaged capabilities it uses, and the
