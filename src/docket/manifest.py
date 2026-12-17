@@ -38,6 +38,11 @@ class AgentManifest(BaseModel):
     purpose: str = Field(min_length=10)
     model_policy: ModelPolicy
     tools: list[str] = Field(default_factory=list)
+    # Ajanın kullandığı paketlenmiş yetenekler (skill kataloğu). Tool'dan farkı: skill bir
+    # araç değil, araçları ve istemleri bir araya getiren bir sözleşme parçası.
+    # `None` — boş liste değil: boş liste telde ve kanonik JSON'da hiç görünmemeli, yoksa
+    # alanın sonradan eklenmesi mevcut sürümlerin hash'ini değiştirir.
+    skills: list[str] | None = None
     data_scopes: list[str] = Field(default_factory=list)
     evals: EvalSpec
     human_gate: str | None = None
@@ -58,16 +63,23 @@ class AgentManifest(BaseModel):
             raise ValueError("version must be semver, e.g. 2.3.1")
         return v
 
-    @field_validator("tools", "data_scopes")
+    @field_validator("tools", "skills", "data_scopes")
     @classmethod
-    def _unique(cls, v: list[str]) -> list[str]:
+    def _unique(cls, v: list[str] | None) -> list[str] | None:
+        if v is None:
+            return None
         if len(set(v)) != len(v):
             raise ValueError("duplicate entry")
-        return v
+        # Boş liste `None`'a iner: telde ve kanonik JSON'da hiç görünmez.
+        return v or None
 
     def canonical_json(self) -> str:
         """İmza ve hash için kanonik gösterim."""
         payload = self.model_dump(mode="json", exclude_none=True)
+        # Boş `skills` kanonik JSON'a girmez: alanın sonradan eklenmesi, alanı hiç yazmamış
+        # mevcut sürümlerin hash'ini ve imzasını değiştirmemeli.
+        if not payload.get("skills"):
+            payload.pop("skills", None)
         return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
     def sha256(self) -> str:

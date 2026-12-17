@@ -57,6 +57,34 @@ def test_manifest_hash_is_stable_and_order_independent() -> None:
     assert manifest().sha256().startswith("sha256:")
 
 
+def test_skills_are_optional_and_unique() -> None:
+    assert manifest().skills is None
+    # Boş liste `None`'a iner: telde görünmez, hash'i değiştirmez.
+    assert AgentManifest.model_validate({**MANIFEST, "skills": []}).skills is None
+    with_skills = AgentManifest.model_validate({**MANIFEST, "skills": ["claim-brief", "kb-answer"]})
+    assert with_skills.skills == ["claim-brief", "kb-answer"]
+    with pytest.raises(ValueError, match="duplicate"):
+        AgentManifest.model_validate({**MANIFEST, "skills": ["claim-brief", "claim-brief"]})
+
+
+def test_a_manifest_without_skills_hashes_exactly_as_it_did_before() -> None:
+    """Alanın eklenmesi mevcut sürümlerin imzasını geçersiz kılmamalı.
+
+    Hash 0.1.1'de yayımlanan kodla birebir aynı: boş `skills` kanonik JSON'a hiç girmez.
+    Bu sayı sabit — bilerek çivilendi, çünkü kırılırsa sahada imzalı manifestler doğrulanamaz.
+    """
+    assert manifest().sha256() == (
+        "sha256:29133af36d4a5891ba304b969a6bc33674ecfc19d078dc8cb7f696eb2040cdd4"
+    )
+    assert "skills" not in manifest().canonical_json()
+
+
+def test_declared_skills_are_part_of_the_contract() -> None:
+    with_skills = AgentManifest.model_validate({**MANIFEST, "skills": ["claim-brief"]})
+    assert '"skills":["claim-brief"]' in with_skills.canonical_json()
+    assert with_skills.sha256() != manifest().sha256()
+
+
 def test_manifest_rejects_a_bad_name() -> None:
     bad = dict(MANIFEST, agent="Claim_Triage")
     with pytest.raises(ValueError, match="agent name"):

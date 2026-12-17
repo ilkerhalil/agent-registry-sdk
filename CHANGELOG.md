@@ -2,6 +2,12 @@
 
 Both releases are published from this repository by tag (`v*`) through PyPI's trusted publisher.
 
+## 0.1.2
+
+- `AgentManifest.skills` — a manifest can now declare the packaged capabilities it uses, and the
+  registry's gate checks them like tools. Empty `skills` is kept out of `canonical_json`, so every
+  manifest written before this release keeps its hash and its signature (the test pins the 0.1.1 hash).
+
 ## 0.1.1
 
 Metadata only — no code change. The 0.1.0 uploads carried no project links, so an installer
