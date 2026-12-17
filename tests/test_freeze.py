@@ -126,3 +126,15 @@ def test_a_tenant_freeze_does_not_reach_another_tenant() -> None:
     runtime = _runtime(registry)
 
     assert runtime.is_frozen("bot") is False
+
+
+def test_an_unreachable_registry_from_the_start_stops_the_run_once_stale() -> None:
+    """İlk çağrı koşuyu kesmez; ama dondurma durumu hiç öğrenilemiyorsa sonsuza dek sürmez."""
+    registry = _Registry()
+    registry.fail = True
+    runtime = _runtime(registry, revocation_ttl_seconds=0.0, revocation_max_stale_seconds=0.05)
+
+    assert runtime.is_frozen("bot") is False
+    time.sleep(0.06)
+    with pytest.raises(AgentFrozen):
+        runtime.is_frozen("bot")

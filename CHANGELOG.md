@@ -2,6 +2,15 @@
 
 Both releases are published from this repository by tag (`v*`) through PyPI's trusted publisher.
 
+## 0.1.4
+
+- **`is_frozen` no longer stays fail-open forever when the registry is unreachable from the start.**
+  The first failed revocation poll after `resolve` still lets the run continue, as documented; but
+  "revocation state unknown" now starts a clock, and once it passes `revocation_max_stale_seconds`
+  the runtime raises `AgentFrozen`. Previously only a *stale cache* failed closed: a process that
+  resolved before the registry went down and never polled revocations successfully ran indefinitely
+  with the freeze switch unenforced — the opposite of what `docs/threat-model.md` §5 promised.
+
 ## 0.1.3
 
 Docs only. The README claimed the server runs 501 tests; it runs 534. PyPI renders this README as the

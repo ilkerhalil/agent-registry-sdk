@@ -161,6 +161,8 @@ class AgentRuntime:
         self._revocation_cursor = 0
         self._frozen: set[str] = set()
         self._revocations_at: float | None = None
+        # Hiç başarılı okuma yapılamadıysa "bilinmiyor" sayılan an; max_stale bundan sonra işler.
+        self._revocations_unknown_since: float | None = None
 
     # -- genel ---------------------------------------------------------------
 
@@ -233,18 +235,24 @@ class AgentRuntime:
     def is_frozen(self, agent: str) -> bool:
         """TTL içinde önbellekten yanıtlar.
 
-        Registry hiç görülmediyse ve çağrı başarısızsa ajan çalışmaya devam eder: bu kontrol
-        `resolve`'dan **sonra** gelir, yani dondurulmamış olduğu az önce kanıtlanmıştır.
-        Önbellek bayatlarsa (uzun koşu, registry uzun süre yok) fail-closed: AgentFrozen.
+        İlk çağrıda registry yoksa koşu kesilmez (`resolve` az önce geçti). Ama "bilinmiyor"
+        durumu `revocation_max_stale_seconds`ten uzun sürerse fail-closed: dondurma durumu
+        hiç öğrenilemediyse ajan süresiz çalışmaya devam edemez. Önbellek bayatlarsa da aynı
+        sınır: AgentFrozen.
         """
         key = f"{self.tenant}/{agent}"
         tenant_key = f"{self.tenant}/*"
-        age = None if self._revocations_at is None else time.monotonic() - self._revocations_at
+        now = time.monotonic()
+        age = None if self._revocations_at is None else now - self._revocations_at
         if age is None or age >= self.revocation_ttl_seconds:
             try:
                 self.refresh_revocations()
+                self._revocations_unknown_since = None
             except Exception as exc:  # noqa: BLE001 — ağ hatası kararı aşağıda verilir
-                if age is not None and age >= self.revocation_max_stale_seconds:
+                if self._revocations_unknown_since is None:
+                    self._revocations_unknown_since = now
+                stale = age if age is not None else now - self._revocations_unknown_since
+                if stale >= self.revocation_max_stale_seconds:
                     raise AgentFrozen(f"revocation state unknown for {key}: {exc}") from exc
         return key in self._frozen or tenant_key in self._frozen
 
