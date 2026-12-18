@@ -2,6 +2,16 @@
 
 Both releases are published from this repository by tag (`v*`) through PyPI's trusted publisher.
 
+## 0.1.5
+
+- **Manifest schema follows the target architecture:** three optional fields, `allowed_callers` (the
+  systems allowed to invoke the agent), `pilot_groups` (rule 7's pilot cohort) and `cloud_allowed`
+  (explicit permission to use a `cloud`-provider model). All three are absent from the canonical
+  JSON unless written, so existing manifests keep their hash and signature; an empty
+  `allowed_callers`/`pilot_groups` list is rejected instead of meaning "nobody may call".
+- The TypeScript verifier's manifest type gains the same optional fields; the canonical-hash
+  contract is unchanged.
+
 ## 0.1.4
 
 - **`is_frozen` no longer stays fail-open forever when the registry is unreachable from the start.**

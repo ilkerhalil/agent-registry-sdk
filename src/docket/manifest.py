@@ -46,6 +46,17 @@ class AgentManifest(BaseModel):
     data_scopes: list[str] = Field(default_factory=list)
     evals: EvalSpec
     human_gate: str | None = None
+    # Çağırmaya izinli sistemler (doküman: "manifestteki izinli çağıranlar listesi"). Registry
+    # alanı taşır ve katalogdaki `callers` kayıtlarına karşı denetler; uymayı gateway zorlar.
+    # Boş liste yasak: "listeyi yazdım ama boş" = "kimse çağıramaz" demek olurdu; alanı hiç
+    # yazmamak "kısıt ilan edilmedi" anlamına gelir ve kanonik JSON'da görünmez.
+    allowed_callers: list[str] | None = None
+    # Pilot aşamasındaki ajanı yalnız bu gruplar kullanabilir (doküman: Kural 7).
+    pilot_groups: list[str] | None = None
+    # "Buluta çıkabilir" izni: cloud sağlayıcılı model kullanacak ajan bunu açıkça taşımak
+    # zorunda. `None` = izin yok; `True` = izinli. Kanonik JSON'da yalnız True görünür, yani
+    # alanı hiç yazmamış eski sürümlerin hash'i değişmez.
+    cloud_allowed: bool | None = None
     sla: SLASpec
     retirement: str | None = None
 
@@ -61,6 +72,17 @@ class AgentManifest(BaseModel):
     def _semver(cls, v: str) -> str:
         if not SEMVER_RE.match(v):
             raise ValueError("version must be semver, e.g. 2.3.1")
+        return v
+
+    @field_validator("allowed_callers", "pilot_groups")
+    @classmethod
+    def _non_empty_unique(cls, v: list[str] | None) -> list[str] | None:
+        if v is None:
+            return None
+        if not v:
+            raise ValueError("omit the field instead of writing an empty list")
+        if len(set(v)) != len(v):
+            raise ValueError("duplicate entry")
         return v
 
     @field_validator("tools", "skills", "data_scopes")
