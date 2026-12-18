@@ -26,7 +26,8 @@ agent.grant_token  # re-verify on every tool call
 ## What is in here
 
 - `manifest` — the contract schema and its canonical `sha256`
-- `runtime` — signed `resolve`, grant verification, TTL cache, offline fallback
+- `runtime` — signed `resolve`, grant verification, TTL cache, offline fallback, `subject` on resolve/attest
+- `gateway` — `GateCheck` for a tool gateway: cached freezes (423), grant/scope check (403), policy context, fail-closed 503
 - `grants` — short-lived scope grants, `require_scopes`
 - `signing` / `signers` — HMAC and Ed25519 (JWKS included)
 - `eval_result` / `eval_attestation` — validate and sign the evidence a registry accepts

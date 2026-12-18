@@ -2,6 +2,20 @@
 
 Both releases are published from this repository by tag (`v*`) through PyPI's trusted publisher.
 
+## 0.2.0
+
+- **`docket.gateway.GateCheck`** — reference helper for a tool gateway. TTL-cached
+  `/v1/revocations` with a fail-closed `max_stale_seconds` (503), signed grant verification with
+  the tool name as audience and required scopes (403), and the policy context (`tainted`,
+  `batch_records`, `pilot_group`, `approval_ids`, plus `tenant`/`agent`/`tool`/`scopes`/`subject`)
+  handed to a caller-supplied `decide(context)` (403 `policy denied`). A frozen agent or tenant
+  answers 423. No policy engine, no taint detection; decisions are
+  `GateDecision(allowed, reason, status, context)`.
+- **`subject` on the client:** `AgentRuntime.resolve(..., subject_type=..., subject=...)` sends
+  query parameters and `AgentRuntime.attest(..., subject_type=..., subject=...)` adds them to the
+  body; a half subject or an unknown type raises `ValueError` before any request. Omitting both
+  sends nothing.
+
 ## 0.1.5
 
 - **Manifest schema follows the target architecture:** three optional fields, `allowed_callers` (the

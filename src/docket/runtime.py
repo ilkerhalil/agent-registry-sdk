@@ -61,6 +61,13 @@ class ResolvedAgent:
         return AgentManifest.model_validate(self.manifest)
 
 
+def _check_subject(subject_type: str | None, subject: str | None) -> None:
+    if (subject is None) != (subject_type is None):
+        raise ValueError("subject and subject_type must be sent together")
+    if subject_type is not None and subject_type not in ("customer", "employee", "system"):
+        raise ValueError("subject_type must be customer, employee or system")
+
+
 def _default_fetch(url: str, api_key: str, timeout: float) -> dict:
     req = urllib.request.Request(url, headers={"Authorization": f"Bearer {api_key}"})
     try:
@@ -172,11 +179,17 @@ class AgentRuntime:
         env: str = "prod",
         region: str = "default",
         routing_key: str | None = None,
+        *,
+        subject_type: str | None = None,
+        subject: str | None = None,
     ) -> ResolvedAgent:
         """İmzalı manifesti çözer. Registry yoksa son geçerli kopyaya düşer."""
+        _check_subject(subject_type, subject)
         try:
             payload = self._fetch(
-                self._url(name, env, region, routing_key), self._api_key, self.timeout
+                self._url(name, env, region, routing_key, subject_type, subject),
+                self._api_key,
+                self.timeout,
             )
         except ResolutionError as fetch_error:
             # Önbellek yoksa asıl sebep kaybolmasın: 401 ile "ağ yok" aynı mesaja
@@ -198,8 +211,11 @@ class AgentRuntime:
         outcome: str = "unknown",
         error_code: str | None = None,
         cost_usd: float | None = None,
+        subject_type: str | None = None,
+        subject: str | None = None,
     ) -> dict:
         """Yüklenen sürümü bildirir; kapsama ve başarısızlık metrikleri buradan beslenir."""
+        _check_subject(subject_type, subject)
         run_id = run_id or uuid.uuid4().hex
         body = {
             "version": agent.version,
@@ -211,6 +227,9 @@ class AgentRuntime:
             "error_code": error_code,
             "cost_usd": cost_usd,
         }
+        if subject_type is not None:
+            body["subject_type"] = subject_type
+            body["subject"] = subject
         return self._post(self._attest_url(agent.agent), self._api_key, body, self.timeout)
 
     # -- dondurma (freeze) ---------------------------------------------------
@@ -409,7 +428,13 @@ class AgentRuntime:
         return ResolvedAgent(**{**agent.__dict__, "from_cache": True})
 
     def _url(
-        self, name: str, env: str, region: str = "default", routing_key: str | None = None
+        self,
+        name: str,
+        env: str,
+        region: str = "default",
+        routing_key: str | None = None,
+        subject_type: str | None = None,
+        subject: str | None = None,
     ) -> str:
         url = (
             f"{self.base_url}/v1/agents/{urllib.parse.quote(self.tenant, safe='')}"
@@ -419,6 +444,11 @@ class AgentRuntime:
         )
         if routing_key:
             url += f"&routing_key={urllib.parse.quote(routing_key, safe='')}"
+        if subject_type is not None:
+            url += (
+                f"&subject_type={urllib.parse.quote(subject_type, safe='')}"
+                f"&subject={urllib.parse.quote(subject or '', safe='')}"
+            )
         return url
 
     def _attest_url(self, name: str) -> str:

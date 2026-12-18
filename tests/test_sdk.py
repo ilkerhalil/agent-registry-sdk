@@ -250,3 +250,95 @@ def test_inconsistent_evidence_is_rejected() -> None:
                 "suites": {"a": {"passed": True, "success_rate": 0.9, "total_cases": 4}},
             }
         )
+
+
+def test_resolve_sends_the_subject_as_query_parameters(tmp_path) -> None:
+    seen: dict[str, str] = {}
+
+    def fetch(url: str, _key: str, _timeout: float) -> dict:
+        seen["url"] = url
+        return _envelope()
+
+    runtime = AgentRuntime(
+        base_url="http://registry.test",
+        api_key="runtime",
+        signing_key=KEY,
+        tenant=TENANT,
+        cache_dir=tmp_path,
+        fetch=fetch,
+    )
+
+    runtime.resolve("claim-triage", subject_type="customer", subject="cust 4711")
+
+    assert "subject_type=customer" in seen["url"]
+    assert "subject=cust%204711" in seen["url"]
+
+
+def test_attest_carries_the_subject_when_given(tmp_path) -> None:
+    seen: dict = {}
+
+    def post(url: str, _key: str, body: dict, _timeout: float) -> dict:
+        seen["url"] = url
+        seen["body"] = body
+        return {"recorded": True}
+
+    runtime = AgentRuntime(
+        base_url="http://registry.test",
+        api_key="runtime",
+        signing_key=KEY,
+        tenant=TENANT,
+        cache_dir=tmp_path,
+        fetch=lambda *_: _envelope(),
+        post=post,
+    )
+    agent = runtime.resolve("claim-triage")
+    runtime.attest(agent, "run-1", subject_type="employee", subject="emp-42")
+
+    assert seen["url"].endswith("/attest")
+    assert seen["body"]["subject_type"] == "employee"
+    assert seen["body"]["subject"] == "emp-42"
+    assert "token" not in seen["body"]
+
+
+def test_attest_without_subject_omits_the_fields(tmp_path) -> None:
+    seen: dict = {}
+
+    def post(_url: str, _key: str, body: dict, _timeout: float) -> dict:
+        seen["body"] = body
+        return {"recorded": True}
+
+    runtime = AgentRuntime(
+        base_url="http://registry.test",
+        api_key="runtime",
+        signing_key=KEY,
+        tenant=TENANT,
+        cache_dir=tmp_path,
+        fetch=lambda *_: _envelope(),
+        post=post,
+    )
+    runtime.attest(runtime.resolve("claim-triage"), "run-1")
+
+    assert "subject" not in seen["body"]
+    assert "subject_type" not in seen["body"]
+
+
+def test_a_half_subject_is_refused_before_any_request(tmp_path) -> None:
+    called = False
+
+    def fetch(*_args) -> dict:
+        nonlocal called
+        called = True
+        return _envelope()
+
+    runtime = AgentRuntime(
+        base_url="http://registry.test",
+        api_key="runtime",
+        signing_key=KEY,
+        tenant=TENANT,
+        cache_dir=tmp_path,
+        fetch=fetch,
+    )
+
+    with pytest.raises(ValueError, match="together"):
+        runtime.resolve("claim-triage", subject="cust-4711")
+    assert called is False
