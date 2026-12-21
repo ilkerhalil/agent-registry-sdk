@@ -53,6 +53,11 @@ class AgentManifest(BaseModel):
     allowed_callers: list[str] | None = None
     # Pilot aşamasındaki ajanı yalnız bu gruplar kullanabilir (doküman: Kural 7).
     pilot_groups: list[str] | None = None
+    # Prompt/skill content lock: package_digest and per-skill digests. Optional so old
+    # manifests keep their canonical hash; when present the eval gate requires the eval
+    # evidence to carry the same package_digest.
+    content_digest: str | None = None
+    skill_digests: dict[str, str] | None = None
     # "Buluta çıkabilir" izni: cloud sağlayıcılı model kullanacak ajan bunu açıkça taşımak
     # zorunda. `None` = izin yok; `True` = izinli. Kanonik JSON'da yalnız True görünür, yani
     # alanı hiç yazmamış eski sürümlerin hash'i değişmez.
